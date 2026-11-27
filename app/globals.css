@@ -322,6 +322,10 @@ i {
 	grid-template-columns: repeat(4, 1fr);
 	gap: 15px;
 }
+/* Keep the outgoing panel separate from both loaded and loading summaries. */
+.content > .inventory-card + .metrics {
+	margin-top: 28px;
+}
 .metrics article {
 	background: white;
 	border: 1px solid var(--line);
