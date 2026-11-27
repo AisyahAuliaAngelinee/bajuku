@@ -49,6 +49,7 @@ import SalesChart from "./sales-chart";
 import Inventory from "./inventory";
 import {filterTransactions} from "@/lib/transaction-filters";
 import PaymentSummaryCard from "./payment-summary-card";
+import CashSummary from "./cash-summary";
 import Outgoing from "./outgoing";
 import Sidebar, { menus, type MenuId } from "./sidebar";
 import type { StockMovement } from "@/lib/inventory";
@@ -493,6 +494,7 @@ export default function Dashboard({
 							</Button>
 						</div>
 					</div>
+					{pending ? <MetricsLoading stock/> : <CashSummary sales={rows} stock={stock}/>}
 					<SalesChart rows={rows} loading={pending} />
 					<Inventory
 						movements={stock}

@@ -1,4 +1,6 @@
 "use client";
+import {cashMoney} from "./cash-summary";
+import {cashSummary,restockCost,fundingLabel} from "@/lib/cash";
 import { notify, useFeedbackState } from "./toaster";
 import PaginatedTable from "./paginated-table";
 import { localToday } from "@/lib/local-time";
@@ -42,6 +44,7 @@ const fresh = (date = ""): StockInput => ({
 	variant: "",
 	quantity: 1,
 	direction: "in",
+	fundingSource: "sales",
 	notes: "",
 	price: 0,
 	cost: 0,
@@ -136,6 +139,8 @@ export default function Inventory({
 				productKey(managing.product, managing.variant));
 	const grouped = groupProducts(visible);
 	const allTimeStock=totalStock(stock,sales);
+ const availableCash=cashSummary(sales,stock.filter(r=>r.id!==editing)).balance;
+ const projectedCash=availableCash-(draft.fundingSource==="sales"?restockCost(draft):0);
 	const incoming = products.reduce((n, p) => n + p.incoming, 0),
 		outgoing = products.reduce((n, p) => n + p.outgoing, 0),
 		negative = products.some((p) => p.balance < 0);
@@ -159,8 +164,8 @@ export default function Inventory({
 	}
 	function save(e: React.FormEvent) {
 		e.preventDefault();
-		if (!stockSchema.safeParse(draft).success) {
-			setError("Lengkapi produk, tanggal, dan jumlah minimal 1.");
+		if (!draft.fundingSource || draft.cost == null || draft.price == null || !stockSchema.safeParse(draft).success) {
+			setError("Lengkapi produk, tanggal, jumlah, harga, modal, dan sumber dana.");
 			return;
 		}
 		start(async () => {
@@ -549,7 +554,7 @@ export default function Inventory({
 											<td>{r.variant || "Tanpa varian"}</td>
 											<td>
 												{r.source === "stock"
-													? "Barang masuk"
+													? `Barang masuk · ${fundingLabel(r.fundingSource)}`
 													: "Transaksi penjualan"}
 											</td>
 											<td>{r.quantity} pcs</td>
@@ -691,6 +696,19 @@ export default function Inventory({
 								/>
 							</label>
 						))}
+                        <label className="full">Sumber dana
+ <select required value={draft.fundingSource||""} onChange={e=>setDraft({...draft,fundingSource:e.target.value as "sales"|"capital"})}>
+ <option value="" disabled>Pilih sumber dana</option><option value="sales">Kas penjualan</option><option value="capital">Modal tambahan</option>
+ </select></label>
+ <section className="payment-summary full" aria-label="Rincian restock" aria-live="polite">
+ <h3>Rincian restock</h3><dl>
+ <div><dt>Biaya restock · jumlah × modal/pcs</dt><dd>{cashMoney(restockCost(draft))}</dd></div>
+ <div><dt>Sumber dana</dt><dd>{fundingLabel(draft.fundingSource)}</dd></div>
+ <div><dt>Kas tersedia sebelum catatan ini</dt><dd>{cashMoney(availableCash)}</dd></div>
+ <div><dt>Kas setelah disimpan</dt><dd>{cashMoney(projectedCash)}</dd></div>
+ </dl><small>{draft.fundingSource==='capital'?'Modal tambahan membiayai pembelian ini tanpa mengurangi kas penjualan.':'Biaya restock mengurangi kas penjualan. Nilai penjualan tetap utuh.'}</small>
+ {projectedCash<0&&<p className="stock-warning">Saldo kas menjadi negatif. Periksa nominal atau pilih Modal tambahan jika pembelian menggunakan uang pribadi.</p>}
+ </section>
 						<label className="full">
 							<span>
 								Catatan <small>(opsional)</small>

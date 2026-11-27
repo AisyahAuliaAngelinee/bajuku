@@ -2832,3 +2832,6 @@ body {
 .transaction-date-filter { padding:0 24px; margin:16px 0; flex-wrap:wrap; gap:12px; }
 .transaction-date-filter>div { flex-wrap:wrap; gap:10px; }
 .transaction-date-filter label { display:flex; align-items:center; gap:6px; }
+
+.cash-summary { margin: 16px 0; min-width: 0; }
+.cash-summary .stock-metrics strong { font-size: clamp(16px, 1.7vw, 24px); overflow-wrap: anywhere; }
